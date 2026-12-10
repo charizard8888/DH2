@@ -212,9 +212,15 @@ export const Abilities: {[abilityid: string]: ModdedAbilityData} = {
 		name: "Innate Potential",
 		shortDesc: "If The Second Coming, changes to Awakened if at 1/3 max HP or less at end of turn.",
 	},
-	soresu: { // TOD: Code
+	soresu: { // TOD: Code || Add the reflect damage at havled power thing
 		name: "Soresu",
 		shortDesc: "When the user takes a hit from a pulse or bullet move, they will take no damage and instead reflect the damage at halved power.",
+		onTryHit(pokemon, target, move) {
+			if (move.flags['bullet'] || move.flags['pulse']) {
+				this.add('-immune', pokemon, '[from] ability: Soresu');
+				return null;
+			}
+		},
 		flags: {},
 	},
 	exterminator: { // TODO: Code
