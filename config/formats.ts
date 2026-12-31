@@ -500,6 +500,29 @@ export const Formats: FormatList = [
 		},
 	},
 	{
+		name: "[Gen 9 Champions NatDex] Cheat Codes (Debug Mode)",
+		desc: `The first letter of each Pokemon on your team, and each of their moves, form Codes that give your Pokemon and Team special effects.`,
+		threads: [
+			`&bullet; <a href="https://www.smogon.com/forums/threads/3789229/">Smogon Thread</a>`,
+			`&bullet; <a href="https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/">Codes Sheet</a>`,
+			`&bullet; <a href="https://charizard8888.github.io/Pet-Mods-Workshop/cheat_codes.html">Cheat Codes Finder Tool</a>`,
+			`&bullet; <a href="https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/edit?gid=1258363109#gid=1258363109">Sample Sets</a>`,
+		],
+		mod: 'championscheatcodes',
+		searchShow: false,
+		debug: true,
+		ruleset: ['[Gen 9 Champions NatDex] Cheat Codes'],
+	},
+	{
+		name: "[Gen 9 Champions NatDex] Cheat Codes FFA",
+		desc: `This is a horrible idea`,
+		mod: 'championscheatcodes',
+		searchShow: false,
+		gameType: 'freeforall',
+		debug: true,
+		ruleset: ['[Gen 9 Champions NatDex] Cheat Codes'],
+	},
+	{
 		name: "[Gen 9] Eramons",
 		desc: [
 			`<b>Eramons</b>: A Gen 9 Pet Mod based on broad strokes of real-life historical time periods.`,
