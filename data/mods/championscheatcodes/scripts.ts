@@ -1,5 +1,56 @@
 import { Teams } from "../../../sim";
 
+function 	turnLoop() {
+		this.add('');
+		this.add('t:', Math.floor(Date.now() / 1000));
+		if (this.requestState) this.requestState = '';
+
+		if (!this.midTurn) {
+			this.queue.insertChoice({ choice: 'beforeTurn' });
+			this.queue.addChoice({ choice: 'residual' });
+			this.midTurn = true;
+		}
+
+		let action;
+		while ((action = this.queue.shift())) {
+			this.runAction(action);
+			if (this.requestState || this.ended) return;
+		}
+
+		this.endTurn();
+		this.midTurn = false;
+		this.queue.clear();
+	}
+
+function	runPickTeam() {
+		// onTeamPreview handlers are expected to show full teams to all active sides,
+		// and send a 'teampreview' request for players to pick their leads / team order.
+		this.format.onTeamPreview?.call(this);
+		for (const rule of this.ruleTable.keys()) {
+			if ('+*-!'.includes(rule.charAt(0))) continue;
+			const subFormat = this.dex.formats.get(rule);
+			subFormat.onTeamPreview?.call(this);
+		}
+
+		if (this.requestState === 'teampreview') {
+			return;
+		}
+
+		if (this.ruleTable.pickedTeamSize) {
+			// There was no onTeamPreview handler (e.g. Team Preview rule missing).
+			// Players must still pick their own Pokémon, so we show them privately.
+			this.add('clearpoke');
+			for (const pokemon of this.getAllPokemon()) {
+				// Still need to hide these formes since they change on battle start
+				const details = pokemon.details.replace(', shiny', '')
+					.replace(/(Zacian|Zamazenta)(?!-Crowned)/g, '$1-*')
+					.replace(/(Xerneas)(-[a-zA-Z?-]+)?/g, '$1-*');
+				this.addSplit(pokemon.side.id, ['poke', pokemon.side.id, details, '']);
+			}
+			this.makeRequest('teampreview');
+		}
+	}
+
 const BONUS_ABILITY_CODES: { [k: IDEntry]: string } = {
 	// team
 	'cobras': 'corrosion',
@@ -1039,56 +1090,6 @@ export const Scripts: ModdedBattleScriptsData = {
 			pokemon.m.moddedTypes = Codes.calculateTypes(pokemon);
 			if (pokemon.m.moddedTypes) pokemon.types = [...pokemon.m.moddedTypes];
 		}
-	runPickTeam() {
-		// onTeamPreview handlers are expected to show full teams to all active sides,
-		// and send a 'teampreview' request for players to pick their leads / team order.
-		this.format.onTeamPreview?.call(this);
-		for (const rule of this.ruleTable.keys()) {
-			if ('+*-!'.includes(rule.charAt(0))) continue;
-			const subFormat = this.dex.formats.get(rule);
-			subFormat.onTeamPreview?.call(this);
-		}
-
-		if (this.requestState === 'teampreview') {
-			return;
-		}
-
-		if (this.ruleTable.pickedTeamSize) {
-			// There was no onTeamPreview handler (e.g. Team Preview rule missing).
-			// Players must still pick their own Pokémon, so we show them privately.
-			this.add('clearpoke');
-			for (const pokemon of this.getAllPokemon()) {
-				// Still need to hide these formes since they change on battle start
-				const details = pokemon.details.replace(', shiny', '')
-					.replace(/(Zacian|Zamazenta)(?!-Crowned)/g, '$1-*')
-					.replace(/(Xerneas)(-[a-zA-Z?-]+)?/g, '$1-*');
-				this.addSplit(pokemon.side.id, ['poke', pokemon.side.id, details, '']);
-			}
-			this.makeRequest('teampreview');
-		}
-	}
-
-	turnLoop() {
-		this.add('');
-		this.add('t:', Math.floor(Date.now() / 1000));
-		if (this.requestState) this.requestState = '';
-
-		if (!this.midTurn) {
-			this.queue.insertChoice({ choice: 'beforeTurn' });
-			this.queue.addChoice({ choice: 'residual' });
-			this.midTurn = true;
-		}
-
-		let action;
-		while ((action = this.queue.shift())) {
-			this.runAction(action);
-			if (this.requestState || this.ended) return;
-		}
-
-		this.endTurn();
-		this.midTurn = false;
-		this.queue.clear();
-	}
 
 		// Wrap up and begin battle
 		this.runPickTeam();
