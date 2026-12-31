@@ -1041,7 +1041,7 @@ export const Scripts: ModdedBattleScriptsData = {
 		}
 
 		// Wrap up and begin battle
-		this.runPickTeam();
+		//this.runPickTeam();
 		this.queue.addChoice({ choice: 'start' });
 		this.midTurn = true;
 		if (!this.requestState) this.turnLoop();
