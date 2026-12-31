@@ -441,7 +441,7 @@ export const Formats: FormatList = [
 		],
 		onSwitchIn(pokemon) {
 			const code = pokemon.m.codes;
-			const CodeInfo: { [code: string]: import('./scripts').Codes.CodeDetails } = require('./codes-info.json');
+			const CodeInfo: { [code: string]: import('./scripts').Codes.CodeDetails } = require('../data/mods/championscheatcodes/codes-info.json')
 
 			if (code.team && !pokemon.volatiles[code.team]) pokemon.addVolatile(code.team);
 
