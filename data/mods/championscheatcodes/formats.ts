@@ -1,7 +1,5 @@
 export const Formats: import('../../../sim/dex-formats').FormatList = [
-	{
-		section: "Cheat Codes",
-	},
+
 	{
 		name: "[Gen 9 Champions NatDex] Cheat Codes",
 		desc: `The first letter of each Pokemon on your team, and each of their moves, form Codes that give your Pokemon and Team special effects.`,
@@ -15,7 +13,7 @@ export const Formats: import('../../../sim/dex-formats').FormatList = [
 		//searchShow: false,
 		ruleset: ['Standard NatDex', '!Z-Move Clause', 'CCV'],
 		banlist: [
-			'ND AG', 'Arena Trap', 'Moody', 'Power Construct', 'Shadow Tag', 'King\'s Rock',
+			'ND Uber', 'ND AG', 'Arena Trap', 'Moody', 'Power Construct', 'Shadow Tag', 'King\'s Rock',
 			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail'
 		],
 		onSwitchIn(pokemon) {
@@ -88,7 +86,7 @@ export const Formats: import('../../../sim/dex-formats').FormatList = [
 			`&bullet; <a href="https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/edit?gid=1258363109#gid=1258363109">Sample Sets</a>`,
 		],
 		mod: 'championscheatcodes',
-		searchShow: false,
+		//searchShow: false,
 		debug: true,
 		ruleset: ['[Gen 9 Champions NatDex] Cheat Codes'],
 	},
@@ -96,7 +94,7 @@ export const Formats: import('../../../sim/dex-formats').FormatList = [
 		name: "[Gen 9 Champions NatDex] Cheat Codes FFA",
 		desc: `This is a horrible idea`,
 		mod: 'championscheatcodes',
-		searchShow: false,
+		//searchShow: false,
 		gameType: 'freeforall',
 		debug: true,
 		ruleset: ['[Gen 9 Champions NatDex] Cheat Codes'],
