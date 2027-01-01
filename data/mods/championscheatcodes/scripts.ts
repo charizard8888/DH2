@@ -1,4 +1,6 @@
 import { Teams } from "../../../sim";
+import {Pokemon} from '../../../sim/pokemon';
+import {Dex} from '../../../sim/dex';
 
 const BONUS_ABILITY_CODES: { [k: IDEntry]: string } = {
 	// team
@@ -367,9 +369,75 @@ export const Scripts: ModdedBattleScriptsData = {
 		canTerastallize() {
 			return null;
 		}
-	},
+	}, // Manual Entries
+		statModify(baseStats: StatsTable, set: PokemonSet, statName: StatID): number {
+		const tr = this.trunc;
+		let stat = baseStats[statName];
+		if (statName === 'hp') {
+			return tr(tr(2 * stat + set.ivs[statName] + tr(set.evs[statName] / 4) + 100) * set.level / 100 + 10);
+		}
+		stat = tr(tr(2 * stat + set.ivs[statName] + tr(set.evs[statName] / 4)) * set.level / 100 + 5);
+		const nature = this.dex.natures.get(set.nature);
+		// Natures are calculated with 16-bit truncation.
+		// This only affects Eternatus-Eternamax in Pure Hackmons.
+		if (nature.plus === statName) {
+			stat = this.ruleTable.has('overflowstatmod') ? Math.min(stat, 595) : stat;
+			stat = tr(tr(stat * 110, 16) / 100);
+		} else if (nature.minus === statName) {
+			stat = this.ruleTable.has('overflowstatmod') ? Math.min(stat, 728) : stat;
+			stat = tr(tr(stat * 90, 16) / 100);
+		}
+		return stat;
+		},
+				runPickTeam() {
+			// onTeamPreview handlers are expected to show full teams to all active sides,
+			// and send a 'teampreview' request for players to pick their leads / team order.
+			this.format.onTeamPreview?.call(this);
+			for (const rule of this.ruleTable.keys()) {
+				if ('+*-!'.includes(rule.charAt(0))) continue;
+				const subFormat = this.dex.formats.get(rule);
+				subFormat.onTeamPreview?.call(this);
+			}
 
-	pokemon: {
+			if (this.requestState === 'teampreview') {
+				return;
+			}
+
+			if (this.ruleTable.pickedTeamSize) {
+				// There was no onTeamPreview handler (e.g. Team Preview rule missing).
+				// Players must still pick their own Pokémon, so we show them privately.
+				this.add('clearpoke');
+				for (const pokemon of this.getAllPokemon()) {
+					// Still need to hide these formes since they change on battle start
+					const details = pokemon.details.replace(', shiny', '')
+						.replace(/(Zacian|Zamazenta)(?!-Crowned)/g, '$1-*')
+						.replace(/(Xerneas)(-[a-zA-Z?-]+)?/g, '$1-*');
+					this.addSplit(pokemon.side.id, ['poke', pokemon.side.id, details, '']);
+				}
+				this.makeRequest('teampreview');
+			}
+		},
+		
+	pokemon: { // Manual Entry of Functions Starts
+		getUpdatedDetails(level?: number) {
+		let name = this.species.name;
+		if (['Greninja-Bond', 'Rockruff-Dusk'].includes(name)) name = this.species.baseSpecies;
+		if (!level) level = this.level;
+		return name + (level === 100 ? '' : `, L${level}`) +
+			(this.gender === '' ? '' : `, ${this.gender}`) + (this.set.shiny ? ', shiny' : '');
+		},
+		updateMaxHp() {
+		const newBaseMaxHp = this.battle.statModify(this.species.baseStats, this.set, 'hp');
+		if (newBaseMaxHp === this.baseMaxhp) return;
+		this.baseMaxhp = newBaseMaxHp;
+		const newMaxHP = this.volatiles['dynamax'] ? (2 * this.baseMaxhp) : this.baseMaxhp;
+		this.hp = this.hp <= 0 ? 0 : Math.max(1, newMaxHP - (this.maxhp - this.hp));
+		this.maxhp = newMaxHP;
+		if (this.hp) this.battle.add('-heal', this, this.getHealth, '[silent]');
+		},
+
+
+	// Manual entries end
 		ignoringAbility() {
 			if (this.battle.gen >= 5 && !this.isActive) return true;
 
@@ -795,17 +863,18 @@ export const Scripts: ModdedBattleScriptsData = {
 						p.m.codeEffects['gofish'] = Gboost;
 					}
 					break;
-				case 'muscle':
-					for (const p of side.pokemon) {
-						if (!(p.types.includes('Fighting') || p.m.moddedTypes.includes('Fighting'))) continue;
-						const abilities = [];
-						for (const a of Object.values(p.species.abilities)) {
-							if (p.hasAbility(a)) continue;
-							if (Codes.tryPush(p.m.abilities, a)) abilities.push(a);
-						}
-						this.debug(`[${side.name}: MUSCLE] added ${abilities.join(', ')} to ${p.species.name}`);
-					}
-					break;
+case 'muscle':
+	for (const p of side.pokemon) {
+		if (!(p.types?.includes('Fighting') || p.m.moddedTypes?.includes('Fighting'))) continue;
+		const abilities = [];
+		for (const a of Object.values(p.species.abilities)) {
+			if (p.hasAbility(a)) continue;
+			if (Codes.tryPush(p.m.abilities, a)) abilities.push(a);
+		}
+		this.debug(`[${side.name}: MUSCLE] added ${abilities.join(', ')} to ${p.species.name}`);
+	}
+	break;
+
 				case 'pride':
 					const pyroar = side.pokemon.find(p => p.m.codeGenerated);
 					if (!pyroar) throw new Error(`PRIDE code team generation failed: No Pyroar was found.`);
@@ -966,7 +1035,7 @@ export const Scripts: ModdedBattleScriptsData = {
 
 						const originalSetSpecies = pokemon.setSpecies.bind(pokemon);
 						pokemon.setSpecies = (rawSpecies, ...rest) => originalSetSpecies(
-							eligible.has(rawSpecies.name) && !boosted.has(rawSpecies) ? boost(rawSpecies) : rawSpecies,
+							eligible.has(rawSpecies.name) && !boosted2.has(rawSpecies) ? boost(rawSpecies) : rawSpecies,
 							...rest
 						);
 
@@ -1048,33 +1117,6 @@ export const Scripts: ModdedBattleScriptsData = {
 		this.midTurn = true;
 		if (!this.requestState) this.turnLoop();
 	},
-		runPickTeam() { // Added manually
-			// onTeamPreview handlers are expected to show full teams to all active sides,
-			// and send a 'teampreview' request for players to pick their leads / team order.
-			this.format.onTeamPreview?.call(this);
-			for (const rule of this.ruleTable.keys()) {
-				if ('+*-!'.includes(rule.charAt(0))) continue;
-				const subFormat = this.dex.formats.get(rule);
-				subFormat.onTeamPreview?.call(this);
-			}
 
-			if (this.requestState === 'teampreview') {
-				return;
-			}
-
-			if (this.ruleTable.pickedTeamSize) {
-				// There was no onTeamPreview handler (e.g. Team Preview rule missing).
-				// Players must still pick their own Pokémon, so we show them privately.
-				this.add('clearpoke');
-				for (const pokemon of this.getAllPokemon()) {
-					// Still need to hide these formes since they change on battle start
-					const details = pokemon.details.replace(', shiny', '')
-						.replace(/(Zacian|Zamazenta)(?!-Crowned)/g, '$1-*')
-						.replace(/(Xerneas)(-[a-zA-Z?-]+)?/g, '$1-*');
-					this.addSplit(pokemon.side.id, ['poke', pokemon.side.id, details, '']);
-				}
-				this.makeRequest('teampreview');
-			}
-		},
 
 };
